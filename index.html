@@ -14,6 +14,7 @@ h1{font-size:19px;margin:6px 0 10px}
 .ipa{color:var(--mut);font-size:calc(18px*var(--fs,1));margin-top:6px}.sy{font-size:calc(15px*var(--fs,1));margin-top:6px;color:var(--mut)}.ex{margin-top:14px;font-size:calc(17px*var(--fs,1));line-height:1.4}.dl{margin-top:12px;font-size:14px;color:var(--ac)}
 .dv{width:100%;border-top:1px solid var(--bd);margin:14px 0 8px}
 #ez,#lgb{margin-top:12px}.lgt{margin:16px 0 6px;font-weight:700}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cd{border:1px solid var(--bd);border-radius:8px;padding:8px 0;background:var(--card);font-size:13px}.cd.l1{background:color-mix(in srgb,var(--ac) 25%,var(--card))}.cd.l2{background:color-mix(in srgb,var(--ac) 50%,var(--card))}.cd.l3{background:color-mix(in srgb,var(--ac) 80%,var(--card))}.cd.sel{outline:2px solid var(--ac)}.chip{display:inline-block;border:1px solid var(--bd);border-radius:999px;padding:3px 10px;margin:3px;font-size:14px;background:var(--card)}.chip.bad{color:var(--no);border-color:var(--no)}
+.wd{text-align:center;color:var(--mut);font-size:12px}.mh{display:flex;justify-content:space-between;align-items:center;margin-top:14px}.mt{font-weight:700}
 select,button,textarea{font:inherit;color:inherit}
 select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--card)}
 .stat{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;margin:10px 2px}
@@ -200,7 +201,7 @@ function draw(){
  var a=document.createElement("div");a.className="w";a.textContent=cur.w;c.appendChild(a);var x=EX[cur.w.toLowerCase()];if(x){var ip=document.createElement("div");ip.className="ipa";ip.textContent="/"+x[0]+"/";c.appendChild(ip)}else{var ni=document.createElement("div");ni.className="ipa";ni.textContent="音標尚未收錄";c.appendChild(ni)}var h1=document.createElement("div");h1.className="dv";c.appendChild(h1);var sy=document.createElement("div");sy.className="sy";sy.textContent="切分參考";c.appendChild(sy);var sw=document.createElement("div");sw.className="w";sw.textContent=splitW(cur.w);c.appendChild(sw);var ls=/^[A-Za-z]+$/.test(cur.w)&&cur.w.length>3?syl(cur.w):[cur.w];if(x){var i2=document.createElement("div");i2.className="ipa";i2.textContent="/"+ipaSplit(x[0],ls)+"/";c.appendChild(i2)}var h2=document.createElement("div");h2.className="dv";c.appendChild(h2);var dl=document.createElement("a");dl.className="dl";dl.href="https://dictionary.cambridge.org/dictionary/english/"+encodeURIComponent(cur.w.toLowerCase());dl.target="_blank";dl.rel="noopener";dl.textContent="查字典";dl.onclick=function(e){e.stopPropagation()};c.appendChild(dl);if(x&&x[1]){var se=document.createElement("div");se.className="ex";se.textContent=x[1];c.appendChild(se)}
  if(flipped){var b=document.createElement("div");b.className="m";b.textContent=cur.m;c.appendChild(b)}
  else{var h2=document.createElement("div");h2.className="hint";h2.textContent="點一下看中文";c.appendChild(h2)}
- var s=document.createElement("button");s.className="sp";s.textContent="🔊 發音";s.onclick=function(e){e.stopPropagation();say(cur.w)};var wr=document.createElement("div");wr.style.cssText="display:flex;gap:8px";wr.appendChild(s);var s2=document.createElement("button");s2.className="sp";s2.textContent="🎙 換聲音";s2.onclick=function(e){e.stopPropagation();P.vi=(P.vi||0)+1;applyUI();say(cur.w)};wr.appendChild(s2);c.appendChild(wr);
+ var s=document.createElement("button");s.className="sp";s.textContent="🔊 發音";s.onclick=function(e){e.stopPropagation();say(cur.w)};var wr=document.createElement("div");wr.style.cssText="display:flex;gap:8px";wr.appendChild(s);var s2=document.createElement("button");s2.className="sp";s2.textContent="🎙 換聲音（"+vname()+"）";s2.onclick=function(e){e.stopPropagation();P.vi=(P.vi||0)+1;applyUI();s2.textContent="🎙 換聲音（"+vname()+"）";say(cur.w)};wr.appendChild(s2);c.appendChild(wr);
 }
 var H=[];
 function undo(){var h=H.pop();if(!h)return;if(h.o)S.prog[h.c.w]=h.o;else delete S.prog[h.c.w];if(h.n)S.nt.n=Math.max(0,S.nt.n-1);var UL=S.lg[today()];if(UL){if(h.k)UL.ok=Math.max(0,UL.ok-1);else UL.no=Math.max(0,UL.no-1);if(h.n){var uq=UL.nw.indexOf(h.c.w);if(uq>-1)UL.nw.splice(uq,1)}}if(!h.k){var i=Q.lastIndexOf(h.c);if(i>-1)Q.splice(i,1)}if(cur)Q.unshift(cur);cur=h.c;flipped=true;save();draw()}
@@ -238,19 +239,31 @@ $("tg").onclick=function(){var d=P.th?P.th==="dark":matchMedia("(prefers-color-s
 applyUI();
 var _b=window.btoa.bind(window),_a=window.atob.bind(window);window.btoa=function(s){return _b(unescape(encodeURIComponent(s)))};window.atob=function(s){return decodeURIComponent(escape(_a(s)))};
 function NM(){var m=P.nm;return(m===undefined?20:(m===0?1e9:m))+(S.nt.x||0)}
-function mk(t,c,p){var e=document.createElement(t);if(c)e.className=c;p.appendChild(e);return e}
+var LM=null;function mk(t,c,p){var e=document.createElement(t);if(c)e.className=c;p.appendChild(e);return e}
 function renderLog(sel){var v=$("lgv"),d=today(),E={nw:[],ok:0,no:0,bad:[]};v.textContent="";var L=S.lg[d]||E,tt=L.ok+L.no;
  mk("div","lgt",v).textContent="今天：新字 "+L.nw.length+" 個，答對 "+L.ok+"、答錯 "+L.no+(tt?"（答對率 "+Math.round(L.ok/tt*100)+"%）":"");
- var g=mk("div","cal",v);
- for(var i=34;i>=0;i--){(function(k){var x=S.lg[k],n=x?x.nw.length:0,b=mk("button","cd l"+(n?n<10?1:n<20?2:3:0),g);if(k===(sel||d))b.className+=" sel";b.textContent=new Date(k*864e5).getUTCDate();b.onclick=function(){renderLog(k)}})(d-i)}
+ var nowD=new Date(d*864e5);if(!LM)LM={y:nowD.getUTCFullYear(),m:nowD.getUTCMonth()};
+ var d1=Date.UTC(LM.y,LM.m,1)/864e5,dn=new Date(Date.UTC(LM.y,LM.m+1,0)).getUTCDate(),lead=new Date(d1*864e5).getUTCDay(),md=0,mw=0;
+ for(var q=0;q<dn;q++){var xx=S.lg[d1+q];if(xx&&xx.nw.length){md++;mw+=xx.nw.length}}
+ var hd=mk("div","mh",v),pb=mk("button","sm",hd);pb.textContent="◀ 上個月";pb.onclick=function(){LM.m--;if(LM.m<0){LM.m=11;LM.y--}renderLog(null)};
+ mk("span","mt",hd).textContent=LM.y+"年"+(LM.m+1)+"月";
+ var nb=mk("button","sm",hd);nb.textContent="下個月 ▶";nb.onclick=function(){LM.m++;if(LM.m>11){LM.m=0;LM.y++}renderLog(null)};
+ var ms=mk("div","",v);ms.style.cssText="color:var(--mut);font-size:14px;text-align:center;margin:4px 0 8px";ms.textContent="本月學了 "+md+" 天，共 "+mw+" 個新字";
+ var g=mk("div","cal",v);["日","一","二","三","四","五","六"].forEach(function(t){mk("div","wd",g).textContent=t});
+ for(var z0=0;z0<lead;z0++)mk("div","",g);
+ for(var i=1;i<=dn;i++){(function(k){var x=S.lg[k],n=x?x.nw.length:0,b=mk("button","cd l"+(n?n<10?1:n<20?2:3:0),g);if(k===(sel||d))b.className+=" sel";b.textContent=new Date(k*864e5).getUTCDate();b.onclick=function(){renderLog(k)}})(d1+i-1)}
  var k=sel||d,X=S.lg[k]||E,dt=new Date(k*864e5);
  mk("div","lgt",v).textContent=(dt.getUTCMonth()+1)+"/"+dt.getUTCDate()+" 學了 "+X.nw.length+" 個新字（紅色＝答錯過）";
  var w=mk("div","",v);X.nw.forEach(function(x){mk("span","chip"+(X.bad.indexOf(x)>-1?" bad":""),w).textContent=x});if(!X.nw.length)w.textContent="這天沒有新字紀錄";
  var cn={};for(var y in S.lg)S.lg[y].bad.forEach(function(x){cn[x]=(cn[x]||0)+1});
  var top=Object.keys(cn).sort(function(a,b){return cn[b]-cn[a]}).slice(0,20);
  mk("div","lgt",v).textContent="需要加強（常答錯）";var z=mk("div","",v);top.forEach(function(x){mk("span","chip bad",z).textContent=x+" ×"+cn[x]});if(!top.length)z.textContent="目前沒有"}
-$("lgb").onclick=function(){var v=$("lgv");v.hidden=!v.hidden;if(!v.hidden){renderLog();v.scrollIntoView()}};
+$("lgb").onclick=function(){var v=$("lgv");v.hidden=!v.hidden;if(!v.hidden){LM=null;renderLog();v.scrollIntoView()}};
 $("ez").onclick=function(){answer(true,true)};
 $("nm").value=String(P.nm===undefined?20:P.nm);$("nm").onchange=function(){P.nm=+this.value;applyUI();build()};
+function vname(){var has=("speechSynthesis" in window)&&window.SpeechSynthesisUtterance,n=VS.length||1,i=((P&&P.vi)||0)%(n+1);return(!has||i===n)?"線上":"手機"+(i+1)}
+function say(w){var t=w.replace(/[\/.]/g," ").replace(/\s+/g," ").trim(),has=("speechSynthesis" in window)&&window.SpeechSynthesisUtterance;if(!VS.length)voices();var n=VS.length||1,i=((P&&P.vi)||0)%(n+1);
+ if(!has||i===n){try{var a=new Audio("https://dict.youdao.com/dictvoice?type=2&audio="+encodeURIComponent(t));var pr=a.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}return}
+ try{var u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=.9;if(VS.length)u.voice=VS[i];var ss=window.speechSynthesis;if(ss.speaking||ss.pending)ss.cancel();if(ss.resume)ss.resume();ss.speak(u)}catch(e){}}
 load();fillThemes();build();
 </script></body></html>
