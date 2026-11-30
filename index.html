@@ -300,7 +300,8 @@ function cDiag(){var L=[],out=function(t){L.push(t);cmsg(L.join("\n"));$("cm").s
  out("1. 網路狀態："+(navigator.onLine?"在線":"離線"));out("2. 登入："+(FU?FU.email:"未登入")+"，專案："+(fbCfg()||{}).projectId);
  fetch("https://firestore.googleapis.com/",{mode:"no-cors"}).then(function(){out("3. 連得到 firestore.googleapis.com（"+(Date.now()-t0)+" ms）")}).catch(function(e){out("3. 連不到 firestore.googleapis.com："+e.message+"（可能被廣告攔截器、VPN 或網路擋住）")})
  .then(function(){try{firebase.firestore.setLogLevel("debug")}catch(e){}out("4. 測試讀取資料庫…");return Promise.race([cRef().collection("data").doc("meta").get(),new Promise(function(_,r){setTimeout(function(){r(new Error("10 秒沒有回應"))},10000)})])})
- .then(function(d){out("4. 讀取成功（"+(d.exists?"已有備份":"還沒有備份")+"）")}).catch(function(e){out("4. 讀取失敗："+(e.code||"")+" "+e.message)})}
+ .then(function(d){out("4. 讀取成功（"+(d.exists?"已有備份":"還沒有備份")+"）")}).catch(function(e){out("4. 讀取失敗："+(e.code||"")+" "+e.message)})
+ .then(function(){if(!FU)return;out("5. 改用 REST 方式測試…");return FU.getIdToken().then(function(t){return Promise.race([fetch("https://firestore.googleapis.com/v1/projects/"+(fbCfg()||{}).projectId+"/databases/(default)/documents/users/"+FU.uid+"/data/meta",{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.text().then(function(x){out("5. REST 回應："+r.status+" "+x.replace(/\s+/g," ").slice(0,220))})}),new Promise(function(_,r){setTimeout(function(){r(new Error("10 秒沒有回應"))},10000)})])})}).catch(function(e){out("5. REST 失敗："+e.message)})}
 function cmsg(t){var m=$("cm");if(m)m.textContent=t}
 function fbCfg(){try{return JSON.parse(localStorage.getItem("w2k_fb"))}catch(e){return null}}
 function cRef(){return FD.collection("users").doc(FU.uid)}
