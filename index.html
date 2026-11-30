@@ -295,11 +295,12 @@ function renderLib(){var v=$("lbv");v.innerHTML='<p><b>字庫</b> <select id="ls
  $("lq").oninput=list;list()}
 $("lbb").onclick=function(){var v=$("lbv");if(v.hidden){if(!auth())return;v.hidden=false;renderLib();v.scrollIntoView()}else v.hidden=true};
 var FI=false,FR=false,FU=null,FD=null;
+var TM="連線逾時（15 秒）：請確認 Firestore 資料庫已建立（建議選 Standard 版）、網路正常，並關閉廣告攔截器或 VPN 後再試";function tmo(p){return Promise.race([p,new Promise(function(_,r){setTimeout(function(){r(new Error(TM))},15000)})])}
 function cmsg(t){var m=$("cm");if(m)m.textContent=t}
 function fbCfg(){try{return JSON.parse(localStorage.getItem("w2k_fb"))}catch(e){return null}}
 function cRef(){return FD.collection("users").doc(FU.uid)}
 function fbInit(){FI=true;var c=fbCfg(),u=["app","auth","firestore"],i=0;
- function go(){try{if(!firebase.apps.length)firebase.initializeApp(c);FD=firebase.firestore();firebase.auth().onAuthStateChanged(function(x){FU=x;FR=true;renderCloud()})}catch(e){cmsg("初始化失敗："+e.message)}}
+ function go(){try{if(!firebase.apps.length)firebase.initializeApp(c);FD=firebase.firestore();try{FD.settings({experimentalForceLongPolling:true,merge:true})}catch(e){}firebase.auth().onAuthStateChanged(function(x){FU=x;FR=true;renderCloud()})}catch(e){cmsg("初始化失敗："+e.message)}}
  function nx(){if(i>=u.length)return go();var s=document.createElement("script");s.src="https://www.gstatic.com/firebasejs/10.12.2/firebase-"+u[i++]+"-compat.js";s.onload=nx;s.onerror=function(){FI=false;cmsg("無法載入 Firebase（沒有網路，或這個網頁環境不允許）")};document.head.appendChild(s)}
  if(window.firebase&&firebase.apps)go();else nx()}
 function cLogin(){var p=new firebase.auth.GoogleAuthProvider();firebase.auth().signInWithPopup(p).catch(function(e){if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment")firebase.auth().signInWithRedirect(p);else cmsg("登入失敗："+(e.code||e.message))})}
@@ -307,10 +308,10 @@ function cUp(){var ref=cRef(),b=FD.batch(),big="",now=Date.now();
  Object.keys(S.libs).forEach(function(id){var s=JSON.stringify(S.libs[id].w);if(new Blob([s]).size>900000)big=S.libs[id].n;b.set(ref.collection("libs").doc(id),{n:S.libs[id].n,w:s,t:now})});
  if(big){cmsg("字庫「"+big+"」太大，無法上傳，請拆成兩個字庫");return}
  var ui=Object.assign({},P);delete ui.vi;cmsg("上傳中…");
- ref.collection("libs").get().then(function(sn){sn.forEach(function(d){if(!S.libs[d.id])b.delete(d.ref)});b.set(ref.collection("data").doc("meta"),{t:now,prog:JSON.stringify(S.prog),lg:JSON.stringify(S.lg),ui:JSON.stringify(ui),lib:S.lib});return b.commit()}).then(function(){cmsg("已上傳："+new Date(now).toLocaleString())}).catch(function(e){cmsg("上傳失敗："+(e.code||e.message))})}
+ tmo(ref.collection("libs").get()).then(function(sn){sn.forEach(function(d){if(!S.libs[d.id])b.delete(d.ref)});b.set(ref.collection("data").doc("meta"),{t:now,prog:JSON.stringify(S.prog),lg:JSON.stringify(S.lg),ui:JSON.stringify(ui),lib:S.lib});return tmo(b.commit())}).then(function(){cmsg("已上傳："+new Date(now).toLocaleString())}).catch(function(e){cmsg("上傳失敗："+(e.code||e.message))})}
 function cDown(){if(!auth())return;var ref=cRef();
- ref.collection("data").doc("meta").get().then(function(d){if(!d.exists){cmsg("雲端還沒有備份");return}var m=d.data();if(!confirm("用雲端的備份（"+new Date(m.t).toLocaleString()+"）覆蓋這支手機的資料？"))return;
-  return ref.collection("libs").get().then(function(sn){var L={};sn.forEach(function(x){var y=x.data();L[x.id]={n:y.n,w:JSON.parse(y.w)}});if(!Object.keys(L).length)throw new Error("雲端沒有字庫");
+ tmo(ref.collection("data").doc("meta").get()).then(function(d){if(!d.exists){cmsg("雲端還沒有備份");return}var m=d.data();if(!confirm("用雲端的備份（"+new Date(m.t).toLocaleString()+"）覆蓋這支手機的資料？"))return;
+  return tmo(ref.collection("libs").get()).then(function(sn){var L={};sn.forEach(function(x){var y=x.data();L[x.id]={n:y.n,w:JSON.parse(y.w)}});if(!Object.keys(L).length)throw new Error("雲端沒有字庫");
    S.libs=L;S.prog=JSON.parse(m.prog);S.lg=JSON.parse(m.lg);S.lib=L[m.lib]?m.lib:Object.keys(L)[0];S.data=L[S.lib].w;S.theme="";S.mv=1;
    try{var ui=JSON.parse(m.ui);delete ui.vi;for(var k in ui)P[k]=ui[k];applyUI();$("nm").value=String(P.nm===undefined?20:P.nm)}catch(e){}
    save();fillThemes();build();cmsg("已從雲端還原")})}).catch(function(e){cmsg("還原失敗："+(e.code||e.message))})}
@@ -325,7 +326,7 @@ function renderCloud(){var v=$("cdv"),c=fbCfg();
  if(!FU){var l=mk("button","sm",b);l.textContent="用 Google 登入";l.onclick=cLogin;return}
  $("cu").textContent="已登入："+FU.email;
  var u1=mk("button","sm",b);u1.textContent="上傳到雲端";u1.onclick=cUp;var d1=mk("button","sm",b);d1.textContent="從雲端還原";d1.onclick=cDown;var o1=mk("button","sm",b);o1.textContent="登出";o1.onclick=function(){firebase.auth().signOut()};
- cRef().collection("data").doc("meta").get().then(function(d){cmsg(d.exists?"雲端最後備份："+new Date(d.data().t).toLocaleString():"雲端還沒有備份")}).catch(function(e){cmsg("讀取失敗："+(e.code||e.message))})}
+ tmo(cRef().collection("data").doc("meta").get()).then(function(d){cmsg(d.exists?"雲端最後備份："+new Date(d.data().t).toLocaleString():"雲端還沒有備份")}).catch(function(e){cmsg("讀取失敗："+(e.code||e.message))})}
 $("cbb").onclick=function(){var v=$("cdv");if(v.hidden){v.hidden=false;renderCloud();v.scrollIntoView()}else v.hidden=true};
 function vname(){var has=("speechSynthesis" in window)&&window.SpeechSynthesisUtterance,n=VS.length||1,i=((P&&P.vi)||0)%(n+1);return(!has||i===n)?"線上":"手機"+(i+1)}
 function say(w){var t=w.replace(/[\/.]/g," ").replace(/\s+/g," ").trim(),has=("speechSynthesis" in window)&&window.SpeechSynthesisUtterance;if(!VS.length)voices();var n=VS.length||1,i=((P&&P.vi)||0)%(n+1);
