@@ -296,6 +296,11 @@ function renderLib(){var v=$("lbv");v.innerHTML='<p><b>字庫</b> <select id="ls
 $("lbb").onclick=function(){var v=$("lbv");if(v.hidden){if(!auth())return;v.hidden=false;renderLib();v.scrollIntoView()}else v.hidden=true};
 var FI=false,FR=false,FU=null,FD=null;
 var TM="連線逾時（15 秒）：請確認 Firestore 資料庫已建立（建議選 Standard 版）、網路正常，並關閉廣告攔截器或 VPN 後再試";function tmo(p){return Promise.race([p,new Promise(function(_,r){setTimeout(function(){r(new Error(TM))},15000)})])}
+function cDiag(){var L=[],out=function(t){L.push(t);cmsg(L.join("\n"));$("cm").style.whiteSpace="pre-wrap"},t0=Date.now();
+ out("1. 網路狀態："+(navigator.onLine?"在線":"離線"));out("2. 登入："+(FU?FU.email:"未登入")+"，專案："+(fbCfg()||{}).projectId);
+ fetch("https://firestore.googleapis.com/",{mode:"no-cors"}).then(function(){out("3. 連得到 firestore.googleapis.com（"+(Date.now()-t0)+" ms）")}).catch(function(e){out("3. 連不到 firestore.googleapis.com："+e.message+"（可能被廣告攔截器、VPN 或網路擋住）")})
+ .then(function(){try{firebase.firestore.setLogLevel("debug")}catch(e){}out("4. 測試讀取資料庫…");return Promise.race([cRef().collection("data").doc("meta").get(),new Promise(function(_,r){setTimeout(function(){r(new Error("10 秒沒有回應"))},10000)})])})
+ .then(function(d){out("4. 讀取成功（"+(d.exists?"已有備份":"還沒有備份")+"）")}).catch(function(e){out("4. 讀取失敗："+(e.code||"")+" "+e.message)})}
 function cmsg(t){var m=$("cm");if(m)m.textContent=t}
 function fbCfg(){try{return JSON.parse(localStorage.getItem("w2k_fb"))}catch(e){return null}}
 function cRef(){return FD.collection("users").doc(FU.uid)}
@@ -325,7 +330,7 @@ function renderCloud(){var v=$("cdv"),c=fbCfg();
  if(!FR){$("cu").textContent="連線中…";return}
  if(!FU){var l=mk("button","sm",b);l.textContent="用 Google 登入";l.onclick=cLogin;return}
  $("cu").textContent="已登入："+FU.email;
- var u1=mk("button","sm",b);u1.textContent="上傳到雲端";u1.onclick=cUp;var d1=mk("button","sm",b);d1.textContent="從雲端還原";d1.onclick=cDown;var o1=mk("button","sm",b);o1.textContent="登出";o1.onclick=function(){firebase.auth().signOut()};
+ var u1=mk("button","sm",b);u1.textContent="上傳到雲端";u1.onclick=cUp;var d1=mk("button","sm",b);d1.textContent="從雲端還原";d1.onclick=cDown;var o1=mk("button","sm",b);o1.textContent="登出";o1.onclick=function(){firebase.auth().signOut()};var g1=mk("button","sm",b);g1.textContent="連線診斷";g1.onclick=cDiag;
  tmo(cRef().collection("data").doc("meta").get()).then(function(d){cmsg(d.exists?"雲端最後備份："+new Date(d.data().t).toLocaleString():"雲端還沒有備份")}).catch(function(e){cmsg("讀取失敗："+(e.code||e.message))})}
 $("cbb").onclick=function(){var v=$("cdv");if(v.hidden){v.hidden=false;renderCloud();v.scrollIntoView()}else v.hidden=true};
 function vname(){var has=("speechSynthesis" in window)&&window.SpeechSynthesisUtterance,n=VS.length||1,i=((P&&P.vi)||0)%(n+1);return(!has||i===n)?"線上":"手機"+(i+1)}
