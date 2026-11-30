@@ -15,6 +15,7 @@ h1{font-size:19px;margin:6px 0 10px}
 .dv{width:100%;border-top:1px solid var(--bd);margin:14px 0 8px}
 #ez,#lgb{margin-top:12px}.lgt{margin:16px 0 6px;font-weight:700}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cd{border:1px solid var(--bd);border-radius:8px;padding:8px 0;background:var(--card);font-size:13px}.cd.l1{background:color-mix(in srgb,var(--ac) 25%,var(--card))}.cd.l2{background:color-mix(in srgb,var(--ac) 50%,var(--card))}.cd.l3{background:color-mix(in srgb,var(--ac) 80%,var(--card))}.cd.sel{outline:2px solid var(--ac)}.chip{display:inline-block;border:1px solid var(--bd);border-radius:999px;padding:3px 10px;margin:3px;font-size:14px;background:var(--card)}.chip.bad{color:var(--no);border-color:var(--no)}
 .wd{text-align:center;color:var(--mut);font-size:12px}.mh{display:flex;justify-content:space-between;align-items:center;margin-top:14px}.mt{font-weight:700}
+#lbv input{width:100%;padding:9px;margin:3px 0;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--fg)}.lr{display:flex;gap:4px;align-items:center;margin:4px 0;font-size:14px}.lr span{flex:1}.lr .sm{margin:0;padding:5px 9px}
 select,button,textarea{font:inherit;color:inherit}
 select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--card)}
 .stat{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;margin:10px 2px}
@@ -37,8 +38,8 @@ textarea{width:100%;height:110px;margin:8px 0;padding:8px;border:1px solid var(-
 <div class="card" id="card"></div>
 <div class="row" id="btns" hidden><button class="no" id="bn">不會</button><button class="ok" id="by">會了</button></div>
 <div class="bar"><i id="pg"></i></div>
-<button class="sm" id="ez" hidden>✓ 太簡單，不再出現</button> <button class="sm" id="ud" disabled>↩ 上一張（點錯了）</button> <button class="sm" id="lgb">📊 學習紀錄</button>
-<div id="lgv" hidden></div>
+<button class="sm" id="ez" hidden>✓ 太簡單，不再出現</button> <button class="sm" id="ud" disabled>↩ 上一張（點錯了）</button> <button class="sm" id="lgb">📊 學習紀錄</button><button class="sm" id="lbb">⚙ 字庫管理</button>
+<div id="lgv" hidden></div><div id="lbv" hidden></div>
 <details><summary>匯入完整字表／設定</summary>
 <p>貼上字表，每行一個字，用逗號或 Tab 分隔：英文,中文,主題（也可直接貼網站 CSV 的內容）。</p>
 <textarea id="ta" placeholder="apple,蘋果,食物與飲料"></textarea>
@@ -198,7 +199,7 @@ function draw(){
  $("pg").style.width=total?Math.round((total-Q.length-(cur?1:0))/total*100)+"%":"100%";
  $("btns").hidden=!(cur&&flipped);$("ez").hidden=!(cur&&flipped);$("ud").disabled=!H.length;
  if(!cur){var p=document.createElement("div");p.className="w";p.textContent="🎉";c.appendChild(p);var h=document.createElement("div");h.className="hint";h.textContent="今天這個主題完成了！明天再來，或換一個主題。";c.appendChild(h);var mo=document.createElement("button");mo.className="sp";mo.textContent="再多學 10 個新字";mo.onclick=function(e){e.stopPropagation();S.nt.x=(S.nt.x||0)+10;save();build()};c.appendChild(mo);return}
- var a=document.createElement("div");a.className="w";a.textContent=cur.w;c.appendChild(a);var x=EX[cur.w.toLowerCase()];if(x){var ip=document.createElement("div");ip.className="ipa";ip.textContent="/"+x[0]+"/";c.appendChild(ip)}else{var ni=document.createElement("div");ni.className="ipa";ni.textContent="音標尚未收錄";c.appendChild(ni)}var h1=document.createElement("div");h1.className="dv";c.appendChild(h1);var sy=document.createElement("div");sy.className="sy";sy.textContent="切分參考";c.appendChild(sy);var sw=document.createElement("div");sw.className="w";sw.textContent=splitW(cur.w);c.appendChild(sw);var ls=/^[A-Za-z]+$/.test(cur.w)&&cur.w.length>3?syl(cur.w):[cur.w];if(x){var i2=document.createElement("div");i2.className="ipa";i2.textContent="/"+ipaSplit(x[0],ls)+"/";c.appendChild(i2)}var h2=document.createElement("div");h2.className="dv";c.appendChild(h2);var dl=document.createElement("a");dl.className="dl";dl.href="https://dictionary.cambridge.org/dictionary/english/"+encodeURIComponent(cur.w.toLowerCase());dl.target="_blank";dl.rel="noopener";dl.textContent="查字典";dl.onclick=function(e){e.stopPropagation()};c.appendChild(dl);if(x&&x[1]){var se=document.createElement("div");se.className="ex";se.textContent=x[1];c.appendChild(se)}
+ var a=document.createElement("div");a.className="w";a.textContent=cur.w;c.appendChild(a);var x=getX(cur);if(x&&x[0]){var ip=document.createElement("div");ip.className="ipa";ip.textContent="/"+x[0]+"/";c.appendChild(ip)}else{var ni=document.createElement("div");ni.className="ipa";ni.textContent="音標尚未收錄";c.appendChild(ni)}var h1=document.createElement("div");h1.className="dv";c.appendChild(h1);var sy=document.createElement("div");sy.className="sy";sy.textContent="切分參考";c.appendChild(sy);var sw=document.createElement("div");sw.className="w";sw.textContent=splitW(cur.w);c.appendChild(sw);var ls=/^[A-Za-z]+$/.test(cur.w)&&cur.w.length>3?syl(cur.w):[cur.w];if(x&&x[0]){var i2=document.createElement("div");i2.className="ipa";i2.textContent="/"+ipaSplit(x[0],ls)+"/";c.appendChild(i2)}var h2=document.createElement("div");h2.className="dv";c.appendChild(h2);var dl=document.createElement("a");dl.className="dl";dl.href="https://dictionary.cambridge.org/dictionary/english/"+encodeURIComponent(cur.w.toLowerCase());dl.target="_blank";dl.rel="noopener";dl.textContent="查字典";dl.onclick=function(e){e.stopPropagation()};c.appendChild(dl);if(x&&x[1]){var se=document.createElement("div");se.className="ex";se.textContent=x[1];c.appendChild(se)}
  if(flipped){var b=document.createElement("div");b.className="m";b.textContent=cur.m;c.appendChild(b)}
  else{var h2=document.createElement("div");h2.className="hint";h2.textContent="點一下看中文";c.appendChild(h2)}
  var s=document.createElement("button");s.className="sp";s.textContent="🔊 發音";s.onclick=function(e){e.stopPropagation();say(cur.w)};var wr=document.createElement("div");wr.style.cssText="display:flex;gap:8px";wr.appendChild(s);var s2=document.createElement("button");s2.className="sp";s2.textContent="🎙 換聲音（"+vname()+"）";s2.onclick=function(e){e.stopPropagation();P.vi=(P.vi||0)+1;applyUI();s2.textContent="🎙 換聲音（"+vname()+"）";say(cur.w)};wr.appendChild(s2);c.appendChild(wr);
@@ -261,6 +262,38 @@ function renderLog(sel){var v=$("lgv"),d=today(),E={nw:[],ok:0,no:0,bad:[]};v.te
 $("lgb").onclick=function(){var v=$("lgv");v.hidden=!v.hidden;if(!v.hidden){LM=null;renderLog();v.scrollIntoView()}};
 $("ez").onclick=function(){answer(true,true)};
 $("nm").value=String(P.nm===undefined?20:P.nm);$("nm").onchange=function(){P.nm=+this.value;applyUI();build()};
+function getX(c){var e=EX[c.w.toLowerCase()]||[],a=c.i||e[0]||"",b=c.s||e[1]||"";return(a||b)?[a,b]:null}
+function load(){try{S=JSON.parse(localStorage.getItem(K))}catch(e){S=null}
+ if(!S)S={data:[],prog:{},theme:"",nt:{d:0,n:0}};S.prog=S.prog||{};S.nt=S.nt||{d:0,n:0};S.lg=S.lg||{};
+ if(!S.libs){S.libs={jh:{n:"國中 2000",w:S.data||[]}};S.lib="jh"}
+ if(!S.mv){var j=S.libs.jh.w,hv={};j.forEach(function(x){hv[x.t+"|"+x.w]=1});for(var t in SEED)SEED[t].split(";").forEach(function(p){var a=p.split(",");if(!hv[t+"|"+a[0]])j.push({w:a[0],m:a[1],t:t})});S.mv=1}
+ if(!S.libs[S.lib])S.lib=Object.keys(S.libs)[0];S.data=S.libs[S.lib].w}
+function save(){var t=S.data;try{delete S.data;localStorage.setItem(K,JSON.stringify(S))}catch(e){}S.data=t}
+var ER=null;
+function auth(){return!S.pw||prompt("請輸入家長密碼")===S.pw}
+function sw(id){S.lib=id;S.data=S.libs[id].w;S.theme="";ER=null;save();fillThemes();build();if(!$("lbv").hidden)renderLib()}
+function renderLib(){var v=$("lbv");v.innerHTML='<p><b>字庫</b> <select id="ls"></select></p><p><button class="sm" id="l1">新增字庫</button><button class="sm" id="l2">改名</button><button class="sm" id="l3">複製</button><button class="sm" id="l4">刪除字庫</button></p><input id="lq" placeholder="搜尋單字或中文"><div id="lw"></div><p><b id="lf">新增單字</b></p><input id="f1" placeholder="英文"><input id="f2" placeholder="中文"><input id="f3" placeholder="主題（選填）"><input id="f4" placeholder="音標（選填，不含斜線）"><input id="f5" placeholder="短句（選填）"><p><button class="sm" id="fs">新增</button><button class="sm" id="fc" hidden>取消</button></p><p><b>批次匯入／匯出</b>　格式：英文,中文,主題,音標,短句</p><textarea id="lt"></textarea><p><button class="sm" id="li">匯入到目前字庫</button><button class="sm" id="le">匯出目前字庫</button><button class="sm" id="lp">家長密碼</button></p><p id="lm"></p>';
+ var ls=$("ls"),msg=function(t){$("lm").textContent=t};Object.keys(S.libs).forEach(function(k){var o=mk("option","",ls);o.value=k;o.textContent=S.libs[k].n+"（"+S.libs[k].w.length+"）"});ls.value=S.lib;ls.onchange=function(){sw(this.value)};
+ $("l1").onclick=function(){if(!auth())return;var n=prompt("新字庫名稱");if(!n)return;var id="l"+Date.now();S.libs[id]={n:n,w:[]};sw(id)};
+ $("l2").onclick=function(){if(!auth())return;var n=prompt("字庫新名稱",S.libs[S.lib].n);if(!n)return;S.libs[S.lib].n=n;save();renderLib()};
+ $("l3").onclick=function(){if(!auth())return;var id="l"+Date.now();S.libs[id]={n:S.libs[S.lib].n+" 副本",w:S.data.map(function(x){return Object.assign({},x)})};sw(id)};
+ $("l4").onclick=function(){if(!auth())return;if(Object.keys(S.libs).length<2){msg("至少要保留一個字庫");return}if(!confirm("確定刪除字庫「"+S.libs[S.lib].n+"」？學習進度不會刪除"))return;delete S.libs[S.lib];sw(Object.keys(S.libs)[0])};
+ function list(){var q=$("lq").value.trim().toLowerCase(),w=$("lw"),n=0,tot=0;w.textContent="";
+  S.data.forEach(function(x){if(q&&(x.w+x.m).toLowerCase().indexOf(q)<0)return;tot++;if(n>=40)return;n++;var r=mk("div","lr",w);mk("span","",r).textContent=x.w+"　"+x.m+"　["+x.t+"]";
+   var e=mk("button","sm",r);e.textContent="編輯";e.onclick=function(){if(!auth())return;ER=x;$("f1").value=x.w;$("f2").value=x.m;$("f3").value=x.t||"";$("f4").value=x.i||"";$("f5").value=x.s||"";$("fs").textContent="儲存修改";$("fc").hidden=false;$("lf").textContent="編輯單字"};
+   var d=mk("button","sm",r);d.textContent="刪除";d.onclick=function(){if(!auth())return;if(!confirm("刪除 "+x.w+"？"))return;S.data.splice(S.data.indexOf(x),1);save();fillThemes();build();list()}});
+  mk("div","hint",w).textContent="符合 "+tot+" 個"+(tot>n?"，只顯示前 "+n+" 個，請用搜尋縮小範圍":"")}
+ function clr(){ER=null;["f1","f2","f3","f4","f5"].forEach(function(i){$(i).value=""});$("fs").textContent="新增";$("fc").hidden=true;$("lf").textContent="新增單字"}
+ $("fc").onclick=clr;
+ $("fs").onclick=function(){if(!auth())return;var w=$("f1").value.trim(),m=$("f2").value.trim();if(!w||!m){msg("英文和中文必填");return}var o={w:w,m:m,t:$("f3").value.trim()||"未分類",i:$("f4").value.trim(),s:$("f5").value.trim()};
+  if(ER){if(ER.w!==w&&S.prog[ER.w]){S.prog[w]=S.prog[ER.w];delete S.prog[ER.w]}Object.assign(ER,o)}else S.data.push(o);save();fillThemes();build();clr();list();msg("已儲存")};
+ $("li").onclick=function(){if(!auth())return;var hv={},add=0;S.data.forEach(function(x){hv[x.w.toLowerCase()]=1});
+  $("lt").value.split(/\r?\n/).forEach(function(l){if(!l.trim())return;var c=(l.indexOf("\t")>-1?l.split("\t"):l.split(",")).map(function(x){return x.replace(/^["\s]+|["\s]+$/g,"")});if(c.length<2||!c[0]||c[0]==="英文"||hv[c[0].toLowerCase()])return;S.data.push({w:c[0],m:c[1],t:c[2]||"未分類",i:c[3]||"",s:c[4]||""});hv[c[0].toLowerCase()]=1;add++});
+  save();fillThemes();build();list();msg("新增 "+add+" 個字（已存在的字會略過）")};
+ $("le").onclick=function(){$("lt").value=S.data.map(function(x){return[x.w,x.m,x.t,x.i||"",x.s||""].join("\t")}).join("\n");msg("已匯出，請複製上方內容")};
+ $("lp").onclick=function(){if(!auth())return;var p=prompt("設定家長密碼（留空＝取消密碼）");if(p===null)return;if(p)S.pw=p;else delete S.pw;save();msg(p?"已設定密碼":"已取消密碼")};
+ $("lq").oninput=list;list()}
+$("lbb").onclick=function(){var v=$("lbv");if(v.hidden){if(!auth())return;v.hidden=false;renderLib();v.scrollIntoView()}else v.hidden=true};
 function vname(){var has=("speechSynthesis" in window)&&window.SpeechSynthesisUtterance,n=VS.length||1,i=((P&&P.vi)||0)%(n+1);return(!has||i===n)?"線上":"手機"+(i+1)}
 function say(w){var t=w.replace(/[\/.]/g," ").replace(/\s+/g," ").trim(),has=("speechSynthesis" in window)&&window.SpeechSynthesisUtterance;if(!VS.length)voices();var n=VS.length||1,i=((P&&P.vi)||0)%(n+1);
  if(!has||i===n){try{var a=new Audio("https://dict.youdao.com/dictvoice?type=2&audio="+encodeURIComponent(t));var pr=a.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}return}
