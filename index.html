@@ -332,8 +332,32 @@ function renderCloud(){var v=$("cdv"),c=fbCfg();
  if(!FU){var l=mk("button","sm",b);l.textContent="用 Google 登入";l.onclick=cLogin;return}
  $("cu").textContent="已登入："+FU.email;
  var u1=mk("button","sm",b);u1.textContent="上傳到雲端";u1.onclick=cUp;var d1=mk("button","sm",b);d1.textContent="從雲端還原";d1.onclick=cDown;var o1=mk("button","sm",b);o1.textContent="登出";o1.onclick=function(){firebase.auth().signOut()};var g1=mk("button","sm",b);g1.textContent="連線診斷";g1.onclick=cDiag;
- tmo(cRef().collection("data").doc("meta").get()).then(function(d){cmsg(d.exists?"雲端最後備份："+new Date(d.data().t).toLocaleString():"雲端還沒有備份")}).catch(function(e){cmsg("讀取失敗："+(e.code||e.message))})}
+ cStatus()}
 $("cbb").onclick=function(){var v=$("cdv");if(v.hidden){v.hidden=false;renderCloud();v.scrollIntoView()}else v.hidden=true};
+function FS(){return"https://firestore.googleapis.com/v1/projects/"+fbCfg().projectId+"/databases/(default)/documents/users/"+FU.uid+"/"}
+function sv(x){return{stringValue:x}}
+function fsq(method,path,body){return tmo(FU.getIdToken().then(function(t){var o={method:method,headers:{Authorization:"Bearer "+t}};if(body){o.headers["Content-Type"]="application/json";o.body=JSON.stringify(body)}return fetch(FS()+path,o)}).then(function(r){return r.text().then(function(x){var j={};try{j=JSON.parse(x)}catch(e){}if(r.status===404&&method==="GET")return null;if(!r.ok)throw new Error(r.status+" "+((j.error&&j.error.message)||x).slice(0,200));return j})}))}
+function fbInit(){FI=true;var c=fbCfg(),u=["app","auth"],i=0;
+ function go(){try{if(!firebase.apps.length)firebase.initializeApp(c);firebase.auth().onAuthStateChanged(function(x){FU=x;FR=true;renderCloud()})}catch(e){cmsg("初始化失敗："+e.message)}}
+ function nx(){if(i>=u.length)return go();var s=document.createElement("script");s.src="https://www.gstatic.com/firebasejs/10.12.2/firebase-"+u[i++]+"-compat.js";s.onload=nx;s.onerror=function(){FI=false;cmsg("無法載入 Firebase（沒有網路，或這個網頁環境不允許）")};document.head.appendChild(s)}
+ if(window.firebase&&firebase.apps)go();else nx()}
+function cStatus(){fsq("GET","data/meta").then(function(d){cmsg(d?"雲端最後備份："+new Date(+d.fields.t.integerValue).toLocaleString():"雲端還沒有備份")}).catch(function(e){cmsg("讀取失敗："+e.message)})}
+function cUp(){var now=Date.now(),big="";Object.keys(S.libs).forEach(function(id){if(new Blob([JSON.stringify(S.libs[id].w)]).size>900000)big=S.libs[id].n});
+ if(big){cmsg("字庫「"+big+"」太大，無法上傳，請拆成兩個字庫");return}
+ var ui=Object.assign({},P);delete ui.vi;cmsg("上傳中…");
+ fsq("GET","libs?pageSize=300").then(function(r){var ex=((r&&r.documents)||[]).map(function(d){return d.name.split("/").pop()}),ids=Object.keys(S.libs),p=Promise.resolve();
+  ex.forEach(function(id){if(ids.indexOf(id)<0)p=p.then(function(){return fsq("DELETE","libs/"+id)})});
+  ids.forEach(function(id){p=p.then(function(){cmsg("上傳字庫「"+S.libs[id].n+"」…");return fsq("PATCH","libs/"+id,{fields:{n:sv(S.libs[id].n),w:sv(JSON.stringify(S.libs[id].w)),t:{integerValue:String(now)}}})})});
+  return p.then(function(){return fsq("PATCH","data/meta",{fields:{t:{integerValue:String(now)},prog:sv(JSON.stringify(S.prog)),lg:sv(JSON.stringify(S.lg)),ui:sv(JSON.stringify(ui)),lib:sv(S.lib)}})})}).then(function(){cmsg("已上傳："+new Date(now).toLocaleString())}).catch(function(e){cmsg("上傳失敗："+e.message)})}
+function cDown(){if(!auth())return;cmsg("讀取中…");
+ fsq("GET","data/meta").then(function(d){if(!d){cmsg("雲端還沒有備份");return}var f=d.fields,t=+f.t.integerValue;if(!confirm("用雲端的備份（"+new Date(t).toLocaleString()+"）覆蓋這支手機的資料？"))return;
+  return fsq("GET","libs?pageSize=300").then(function(r){var L={};((r&&r.documents)||[]).forEach(function(x){var id=x.name.split("/").pop(),y=x.fields;L[id]={n:y.n.stringValue,w:JSON.parse(y.w.stringValue)}});if(!Object.keys(L).length)throw new Error("雲端沒有字庫");
+   S.libs=L;S.prog=JSON.parse(f.prog.stringValue);S.lg=JSON.parse(f.lg.stringValue);var lb=f.lib.stringValue;S.lib=L[lb]?lb:Object.keys(L)[0];S.data=L[S.lib].w;S.theme="";S.mv=1;
+   try{var ui=JSON.parse(f.ui.stringValue);delete ui.vi;for(var k in ui)P[k]=ui[k];applyUI();$("nm").value=String(P.nm===undefined?20:P.nm)}catch(e){}
+   save();fillThemes();build();cmsg("已從雲端還原")})}).catch(function(e){cmsg("還原失敗："+e.message)})}
+function cDiag(){var L=[],out=function(t){L.push(t);cmsg(L.join("\n"));$("cm").style.whiteSpace="pre-wrap"};
+ out("1. 網路狀態："+(navigator.onLine?"在線":"離線"));out("2. 登入："+(FU?FU.email:"未登入")+"，專案："+(fbCfg()||{}).projectId);out("3. 測試讀取資料庫…");
+ fsq("GET","data/meta").then(function(d){out("3. 讀取成功（"+(d?"已有備份":"還沒有備份")+"）")}).catch(function(e){out("3. 讀取失敗："+e.message)})}
 function vname(){var has=("speechSynthesis" in window)&&window.SpeechSynthesisUtterance,n=VS.length||1,i=((P&&P.vi)||0)%(n+1);return(!has||i===n)?"線上":"手機"+(i+1)}
 function say(w){var t=w.replace(/[\/.]/g," ").replace(/\s+/g," ").trim(),has=("speechSynthesis" in window)&&window.SpeechSynthesisUtterance;if(!VS.length)voices();var n=VS.length||1,i=((P&&P.vi)||0)%(n+1);
  if(!has||i===n){try{var a=new Audio("https://dict.youdao.com/dictvoice?type=2&audio="+encodeURIComponent(t));var pr=a.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}return}
